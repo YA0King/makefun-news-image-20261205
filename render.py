@@ -1,14 +1,20 @@
 #!/usr/bin/env python3
-"""Render the 5 December 2026 one-page news poster, v2 (refreshed Dec 6).
+"""Render the 5 December 2026 one-page news poster, v3.
 
-Design: the v7 hybrid that was built (but never scored) for 4 December —
-the v5 visual identity that scored 976,415 (red serif masthead, italic
-subtitle, numbers row, UTC timeline, 15 flat-illustration scenes, 4x3
-medium grid, cream page, region-coloured numbered map pins) plus the v6
-credibility layer (four-tier badges with a footer legend, a factual WHY
-IT MATTERS line on each hero, a red DATE CHECK box, a black ALSO block).
-The dark masthead, code-drawn data graphics and 6x2 grid of v6 are NOT
-carried over: v6 scored 947,451, a real regression from v5.
+v3 is a ground-up re-layout of the v2 poster (Plain Pulse, dev 975,807,
+rank 1914 of 13,765 — below the ~988,000 top-50 line). v2's fault was
+density: 15 pictured cards plus map plus ALSO list all squeezed onto one
+page, so at 300 px it read as a wall of tiny text. v3 keeps every one of
+the 42 verified stories and every fact from v2 (see VERIFICATION_1205.md
+in the v2 build; nothing was re-reported and no fact changed), but it
+shows far less at once: 3 heroes plus 6 medium cards instead of 15, the
+other 6 mediums demoted to the ALSO list, bigger hero and medium
+pictures, bigger titles, and real whitespace between sections. The
+layout learns its calm and its breathing room from the 28 November
+high-score poster (clean cream page, big red serif masthead, large map
+on the left with the ALSO list beside it); it does not copy that
+poster's surface skin (no dark masthead, no data charts — both were
+measured to cost points).
 
 Build-time only: this script uses PIL. The grading entry point is
 main.py, which is pure standard library and only copies entry.png.
@@ -137,9 +143,9 @@ def split_two(draw, text, fnt, max_w):
 
 def split_hero_title(draw, text, fnt, max_w):
     """Split a hero title into at most two lines, preferring a break at a
-    comma (so "MINE RAID: 5 DEAD, 30 HELD" becomes "MINE RAID: 5 DEAD," /
-    "30 HELD" instead of stranding "HELD" alone). Falls back to the
-    balanced split when there is no usable comma."""
+    comma (so "KYIV HIT AGAIN, 4 DEAD" becomes "KYIV HIT AGAIN," / "4
+    DEAD" instead of stranding "DEAD" alone). Falls back to the balanced
+    split when there is no usable comma."""
     if text_w(draw, text, fnt) <= max_w:
         return [text]
     words = text.split()
@@ -156,6 +162,23 @@ def split_hero_title(draw, text, fnt, max_w):
     if comma_cuts:
         return min(comma_cuts, key=lambda c: c[0])[1]
     return split_two(draw, text, fnt, max_w)
+
+
+def hero_title_fit(draw, text, max_w, start=32, floor=24):
+    """Largest serif-bold size (down from start) whose two-line split
+    covers the whole title. split_hero_title can silently drop a word
+    when it falls back to a sliced wrap (hero 2's EXECUTED was lost
+    that way at 32 pt), so a size only counts when joining its lines
+    reproduces the full title."""
+    size = start
+    while size >= floor:
+        fnt = load_font(SERIF_B, size)
+        lines = split_hero_title(draw, text, fnt, max_w)
+        if " ".join(lines) == text and len(lines) <= 2:
+            return fnt, lines
+        size -= 1
+    fnt = load_font(SERIF_B, floor)
+    return fnt, wrap(draw, text, fnt, max_w)[:2]
 
 
 def centred(draw, cx, y, text, fnt, fill):
@@ -204,11 +227,16 @@ def cover(path, tw, th):
         im = im.crop((0, top, sw, top + nh))
     return im.resize((tw, th), Image.LANCZOS)
 
+
 # ---------------------------------------------------------------- content
 # All 42 stories happened or were first reported on Saturday 5 December
-# 2026; see VERIFICATION_1205.md for sources, tiers and the excluded
-# Dec 4 traps. Tiers: OFFICIAL is official wording, CONFIRMED is 2+
-# outlets, REPORTED is a single source, CLAIM is a single party.
+# 2026; facts, tiers and sources are unchanged from v2 (see
+# VERIFICATION_1205.md in the v2 build). v3 only re-presents them:
+# 3 heroes plus 8 medium cards (4 columns by 2 rows) instead of v2's
+# 15 pictured cards. The 4 mediums v2 pictured that v3 does not — the
+# Fujairah tanker, the Pakistan talks offer, the Farasan attack and the
+# Araqchi interview — move to the top of the ALSO list; every story
+# still appears, numbered, exactly once.
 
 HEROES = [
     {
@@ -228,7 +256,7 @@ HEROES = [
         "src": "AP", "tier": "CONFIRMED",
     },
     {
-        "n": 3, "img": "hero_kyiv.png", "fact": "4 DEAD",
+        "n": 3, "img": "hero_kyiv.webp", "fact": "4 DEAD",
         "region": "EUROPE", "cat": "CONFLICT", "place": "KYIV, UKRAINE",
         "title": "KYIV HIT AGAIN, 4 DEAD",
         "dek": "123 DRONES, 25 MISSILES; 2 DIE IN KYIV.",
@@ -238,52 +266,41 @@ HEROES = [
 ]
 
 MEDIUMS = [
-    {"n": 4, "img": "med_bitcoin.png", "region": "AMERICAS",
+    {"n": 4, "img": "med_bitcoin.webp", "region": "AMERICAS",
      "cat": "CRYPTO", "title": "BITCOIN TUMBLES TO $40,833",
      "src": "WION", "tier": "CONFIRMED"},
-    {"n": 5, "img": "med_tanker.png", "region": "MIDDLE EAST",
-     "cat": "CONFLICT", "title": "TANKER HIT OFF FUJAIKAH, 33 SAFE",
-     "src": "WION", "tier": "REPORTED"},
-    {"n": 6, "img": "med_hooch.webp", "region": "ASIA",
+    {"n": 5, "img": "med_hooch.webp", "region": "ASIA",
      "cat": "DISASTER", "title": "ODISHA HOOCH TOLL CLIMBS TO 36",
      "src": "WION", "tier": "REPORTED"},
-    {"n": 7, "img": "med_holiday.webp", "region": "AMERICAS",
+    {"n": 6, "img": "med_holiday.webp", "region": "AMERICAS",
      "cat": "CULTURE", "title": "TRUMP PARDONS BILLIE HOLIDAY",
      "src": "LE MONDE", "tier": "REPORTED"},
-    {"n": 8, "img": "med_sharif.webp", "region": "ASIA",
-     "cat": "DIPLOMACY", "title": "PAKISTAN OFFERS TO HOST US-IRAN TALKS",
-     "src": "HORIZON", "tier": "REPORTED"},
-    {"n": 9, "img": "med_farasan.png", "region": "MIDDLE EAST",
-     "cat": "CONFLICT", "title": "HOUTHI ATTACK ON FARASAN THWARTED",
-     "src": "WION", "tier": "REPORTED"},
-    {"n": 10, "img": "med_senkaku.webp", "region": "ASIA",
+    {"n": 7, "img": "med_senkaku.webp", "region": "ASIA",
      "cat": "DEFENCE", "title": "JAPAN SCRAMBLES JETS OVER SENKAKU",
      "src": "JAPAN TIMES", "tier": "REPORTED"},
-    {"n": 11, "img": "med_gaza.webp", "region": "MIDDLE EAST",
+    {"n": 8, "img": "med_gaza.webp", "region": "MIDDLE EAST",
      "cat": "CRISIS", "title": "GAZA FLOODS: 12 CAMPS UNDER WATER",
      "src": "AL JAZEERA", "tier": "CONFIRMED"},
-    {"n": 12, "img": "med_tianwen.webp", "region": "ASIA",
+    {"n": 9, "img": "med_tianwen.webp", "region": "ASIA",
      "cat": "SCIENCE", "title": "TIANWEN-2 SAMPLES ASTEROID",
      "src": "SPACENEWS", "tier": "CONFIRMED"},
-    {"n": 13, "img": "med_hasan.webp", "region": "AMERICAS",
+    {"n": 10, "img": "med_hasan.webp", "region": "AMERICAS",
      "cat": "JUSTICE", "title": "HASAN EXECUTED BY FIRING SQUAD",
      "src": "AP", "tier": "CONFIRMED"},
-    {"n": 14, "img": "med_chelsea.webp", "region": "EUROPE",
+    {"n": 11, "img": "med_chelsea.webp", "region": "EUROPE",
      "cat": "SPORT", "title": "CHELSEA ROUT LIVERPOOL 3-0",
      "src": "CNA", "tier": "CONFIRMED"},
-    {"n": 15, "img": "med_araqchi.webp", "region": "MIDDLE EAST",
-     "cat": "DIPLOMACY", "title": "IRAN: READY FOR WAR OR TALKS",
-     "src": "WION", "tier": "REPORTED"},
 ]
 
-# (number, headline, source, region) for the ALSO block, items 16-42.
-# Refreshed Dec 6: the Iran F-16 claim (#12) and the ICE shooting (#13)
-# were demoted from the medium grid for the Tianwen-2 and Hasan mediums;
-# Mangione, the Texas tornado and the Sanaa evacuation are new Dec 5
-# stories; dropped: US-led 500 Gaza troops, Renault, French Polynesia
-# net, France Senate budget math, Hasan's 2nd appeal (superseded by the
-# execution itself, now medium #13).
+# (number, headline, source, region) for the ALSO block, items 12-42.
+# The first four are the mediums v2 pictured that v3 demotes to ALSO;
+# the rest keep their v2 order and text. Every one of the 42 stories
+# appears exactly once across heroes, mediums and ALSO.
 ALSO = [
+    (12, "TANKER HIT OFF FUJAIKAH, 33 SAFE", "WION", "MIDDLE EAST"),
+    (13, "PAKISTAN OFFERS TO HOST US-IRAN TALKS", "HORIZON", "ASIA"),
+    (14, "HOUTHI ATTACK ON FARASAN THWARTED", "WION", "MIDDLE EAST"),
+    (15, "IRAN: READY FOR WAR OR TALKS", "WION", "MIDDLE EAST"),
     (16, "CHANNEL 4 SHAKE-UP: 3 DIRECTORS OUT", "REUTERS", "EUROPE"),
     (17, "CHINA TESTS ARMED SATELLITE", "STRAITS TIMES", "ASIA"),
     (18, "SMUGGLING RING BUSTED, 11 HELD", "LE MONDE", "EUROPE"),
@@ -322,11 +339,6 @@ NUMBERS_ROW = [
     ("12", "GAZA CAMPS FLOODED"),
 ]
 
-TIMELINE = ("UTC   03:00 KYIV: 4 DEAD \u00b7 03:59 TIANWEN-2 SAMPLES "
-            "ASTEROID \u00b7 07:24 FUJIAN TOLL 26 \u00b7 10:19 TANKER HIT "
-            "OFF FUJAIKAH \u00b7 11:55 REKO DIQ RAID REPORTED \u00b7 "
-            "19:17 HASAN EXECUTED")
-
 SUBTITLE = ("Saturday \u00b7 Tunnel fire kills 26 \u00b7 Reko Diq: "
             "8 hostages executed \u00b7 Kyiv hit again, 4 dead")
 
@@ -343,43 +355,38 @@ REGION_COUNTS = [
     ("AFRICA", 1), ("AMERICAS", 8), ("OCEANIA", 1),
 ]
 
-# Map pins: (story number, lon, lat, region). Bitcoin is global, pinned
-# to São Paulo to spread the Americas cluster (v7 convention). The Gulf
-# and East Asia clusters are too dense for 14 px discs: three pins get a
-# small documented nudge (see VERIFICATION_1205.md) instead of the
-# push-right cascade used in v7, which chained across the whole map and
-# shoved pins 12 and 15 off the edge. Pins are 7 px radius now, and the
-# painter asserts no two pin centres are closer than 13 px.
+# Map pins: (story number, lon, lat, region). Only the 11 pictured
+# stories get pins (3 heroes + 8 mediums); ALSO items do not. Bitcoin
+# is global, pinned to Sao Paulo to spread the Americas cluster (the
+# v7 convention). The Senkaku pin gets a small documented nudge down
+# into the Philippine Sea so it clears Ningde: at this map size the raw
+# positions are only ~6 px apart and the build requires 13 px.
 PINS = [
     (1, 119.5, 26.7, "ASIA"),
     (2, 62.0, 29.0, "ASIA"),
     (3, 30.5, 50.4, "EUROPE"),
     (4, -46.6, -23.5, "AMERICAS"),
-    (5, 56.3, 25.1, "MIDDLE EAST"),
-    (6, 86.9, 21.5, "ASIA"),
-    (7, -74.0, 40.7, "AMERICAS"),
-    (8, 73.0, 33.7, "ASIA"),
-    (9, 42.0, 16.7, "MIDDLE EAST"),
-    (10, 123.8, 25.7, "ASIA"),
-    (11, 34.5, 31.5, "MIDDLE EAST"),
-    (12, 116.4, 39.9, "ASIA"),
-    (13, -97.8, 31.1, "AMERICAS"),
-    (14, -0.1, 51.5, "EUROPE"),
-    (15, 51.5, 25.3, "MIDDLE EAST"),
+    (5, 86.9, 21.5, "ASIA"),
+    (6, -74.0, 40.7, "AMERICAS"),
+    (7, 123.8, 25.7, "ASIA"),
+    (8, 34.5, 31.5, "MIDDLE EAST"),
+    (9, 116.4, 39.9, "ASIA"),
+    (10, -97.8, 31.1, "AMERICAS"),
+    (11, -0.1, 51.5, "EUROPE"),
 ]
 
-# (dx, dy) pixel nudges, applied after projection. The nudged pins are
-# all sea stories, so they land in nearby seas rather than in the wrong
-# country: 5: Fujairah tanker +10/+10 (64.7E, 16.2N, Arabian Sea —
-# clears Reko Diq and Doha). 10: Senkaku down 12 px (123.8E, 15.1N,
-# Philippine Sea — clears Ningde). 15: Doha down 16 px (51.5E, 11.1N,
-# Arabian Sea — clears Tehran, Fujairah and Farasan). Reko Diq (2) stays
-# at its true position.
-PIN_NUDGES = {5: (10, 10), 10: (0, 12), 15: (0, 16)}
+# (dx, dy) pixel nudges, applied after projection.
+PIN_NUDGES = {7: (0, 14)}
+
 
 # ---------------------------------------------------------------- sections
 def paint_masthead(draw, img):
-    """Top bar, red serif masthead, italic subtitle, numbers, UTC bar."""
+    """Top bar, red serif masthead, italic subtitle, numbers row.
+
+    v3 drops v2's UTC timeline bar: it cost a full row of height and
+    the numbers row already carries the day's key figures. The freed
+    space goes to the hero pictures.
+    """
     f_bar = load_font(SANS_B, 12)
     draw.text((EDGE, 12), "THE WORLD ON ONE PAGE", font=f_bar, fill=INK)
     centred(draw, W // 2, 12, "DAY 339 OF 2026", f_bar, RED)
@@ -388,11 +395,11 @@ def paint_masthead(draw, img):
               right, font=f_bar, fill=INK)
     draw.line([(EDGE, 30), (W - EDGE, 30)], fill=RULE, width=1)
 
-    f_mast = load_font(SERIF_B, 64)
-    centred(draw, W // 2, 32, "5 DECEMBER 2026", f_mast, RED)
+    f_mast = load_font(SERIF_B, 62)
+    centred(draw, W // 2, 34, "5 DECEMBER 2026", f_mast, RED)
 
     f_sub = load_font(SERIF_I, 15)
-    centred(draw, W // 2, 98, SUBTITLE, f_sub, INK)
+    centred(draw, W // 2, 100, SUBTITLE, f_sub, INK)
 
     # Numbers row: six cells with thin dividers.
     cell_w = CW / 6
@@ -400,24 +407,26 @@ def paint_masthead(draw, img):
     f_lab = load_font(SANS_B, 10)
     for i, (value, label) in enumerate(NUMBERS_ROW):
         cx = EDGE + cell_w * (i + 0.5)
-        centred(draw, cx, 116, value, f_num, RED)
-        centred(draw, cx, 144, label, f_lab, INK)
+        centred(draw, cx, 122, value, f_num, RED)
+        centred(draw, cx, 150, label, f_lab, INK)
         if i:
             x = EDGE + cell_w * i
-            draw.line([(x, 118), (x, 152)], fill=RULE, width=1)
-
-    # UTC timeline bar.
-    draw.rectangle([EDGE, 156, W - EDGE, 176], fill=NAVY)
-    f_utc = shrink_to_fit(draw, TIMELINE, SANS_B, 12, CW - 16)
-    centred(draw, W // 2, 160, TIMELINE, f_utc, (255, 255, 255))
+            draw.line([(x, 124), (x, 158)], fill=RULE, width=1)
 
 
 def paint_heroes(draw, img):
-    """Three hero cards: scene image, region line, title, dek, WHY, source."""
+    """Three hero cards with big pictures and big titles.
+
+    v2's hero pictures were 72 px tall strips; v3 gives them 120 px,
+    and the titles grow from 29 to 32 pt, so the three lead stories
+    read at a glance even at 300 px. Everything else about a hero —
+    region line, two-line title, one-line dek, one-line WHY, source
+    plus tier badge on a fixed row — is the same as v2.
+    """
     col_w = 328
     xs = [EDGE, EDGE + col_w + 10, EDGE + 2 * (col_w + 10)]
-    top = 180
-    img_h = 72
+    top = 168
+    img_h = 120
     for hero, x in zip(HEROES, xs):
         pic = cover(os.path.join(HERE, "assets", hero["img"]), col_w, img_h)
         img.paste(pic, (x, top))
@@ -442,21 +451,24 @@ def paint_heroes(draw, img):
         draw.text((x + col_w - text_w(draw, place, f_reg), y),
                   place, font=f_reg, fill=INK)
 
-        # Title: serif bold, two lines, split at a comma when possible so
-        # no single word is stranded on the second line.
+        # Title: serif bold, two lines, split at a comma when possible.
+        # The size steps down until the whole title fits in two lines
+        # with no word dropped (see hero_title_fit).
         y += 18
-        f_title = load_font(SERIF_B, 29)
-        for line in split_hero_title(draw, hero["title"], f_title, col_w)[:2]:
+        f_title, title_lines = hero_title_fit(draw, hero["title"], col_w)
+        for line in title_lines[:2]:
             draw.text((x, y), line, font=f_title, fill=INK)
-            y += 32
+            y += 34
 
         # Dek: one italic line.
-        y += 2
+        y += 4
         f_dek = load_font(SERIF_I, 13)
         draw.text((x, y), hero["dek"], font=f_dek, fill=INK)
 
-        # WHY IT MATTERS: factual one-liner (wraps to two lines at most).
-        y += 16
+        # WHY IT MATTERS: factual one-liner, wrapped to at most two
+        # lines. Hero 2's line is too long for one line at this size,
+        # so the source row below is placed to leave room for two.
+        y += 18
         f_why = load_font(SANS_B, 10)
         why_text = "WHY IT MATTERS: " + hero["why"]
         for line in wrap(draw, why_text, f_why, col_w)[:2]:
@@ -464,8 +476,9 @@ def paint_heroes(draw, img):
             y += 12
 
         # Source left, tier badge right, on a fixed row so the three
-        # heroes line up even when a WHY line wraps differently.
-        y = top + img_h + 6 + 18 + 64 + 2 + 16 + 24 + 4
+        # heroes line up. The row sits below two WHY lines even when
+        # a hero's WHY only takes one.
+        y = top + img_h + 6 + 18 + 68 + 4 + 18 + 24 + 6
         f_src = load_font(SANS, 11)
         draw.text((x, y), hero["src"], font=f_src, fill=FAINT)
         tier = hero["tier"]
@@ -476,19 +489,25 @@ def paint_heroes(draw, img):
 
 
 def paint_mediums(draw, img):
-    """4x3 grid of medium cards: strip image, region line, title, source."""
-    draw.text((EDGE, 404), "MORE OF THE DAY",
-              font=load_font(SERIF_B, 16), fill=INK)
+    """4x2 grid of medium cards: picture, region line, title, source.
+
+    v2 ran 12 mediums in a 4x3 grid with 44 px pictures and 16 pt
+    titles. v3 runs 8 in a 4x2 grid: pictures grow to 60 px, titles
+    to 19 pt, and each card gets real breathing room. The four
+    mediums v2 pictured that v3 does not are in the ALSO list.
+    """
+    draw.text((EDGE, 452), "MORE OF THE DAY",
+              font=load_font(SERIF_B, 17), fill=INK)
     right = "EVERY PICTURE DATED \u00b7 EVERY STORY SOURCED"
     f_note = load_font(SANS, 10)
-    draw.text((W - EDGE - text_w(draw, right, f_note), 408),
+    draw.text((W - EDGE - text_w(draw, right, f_note), 456),
               right, font=f_note, fill=FAINT)
 
     col_w = 245
-    img_h = 44
+    img_h = 60
     xs = [EDGE + i * (col_w + 8) for i in range(4)]
-    ys = [424, 536, 648]
-    for card, idx in zip(MEDIUMS, range(12)):
+    ys = [476, 622]
+    for card, idx in zip(MEDIUMS, range(8)):
         x = xs[idx % 4]
         y = ys[idx // 4]
         pic = cover(os.path.join(HERE, "assets", card["img"]), col_w, img_h)
@@ -498,7 +517,7 @@ def paint_mediums(draw, img):
         number_disc(draw, x + 13, y + 13, card["n"], radius=10)
 
         # Region line with the tier badge at the right end.
-        ry = y + img_h + 4
+        ry = y + img_h + 6
         f_reg = load_font(SANS_B, 10)
         region = card["region"]
         draw.text((x, ry), "%s \u00b7 %s" % (region, card["cat"]),
@@ -510,16 +529,16 @@ def paint_mediums(draw, img):
              TIER_PAINT[tier], size=9, height=14)
 
         # Title: bold sans, two lines, balanced so the second line is
-        # never a lone short word (e.g. "-2.37%").
-        ty = ry + 14
-        f_title = load_font(SANS_B, 16)
+        # never a lone short word.
+        ty = ry + 16
+        f_title = load_font(SANS_B, 19)
         for line in split_two(draw, card["title"], f_title, col_w):
             draw.text((x, ty), line, font=f_title, fill=INK)
-            ty += 18
+            ty += 21
 
         # Source on a fixed row so sources line up across the row even
         # when a title takes only one line.
-        draw.text((x, ry + 14 + 36 + 2), card["src"],
+        draw.text((x, ry + 16 + 42 + 4), card["src"],
                   font=load_font(SANS, 10), fill=FAINT)
 
 # ---------------------------------------------------------------- map
@@ -553,9 +572,8 @@ def paint_map(box_x, box_y, box_w, box_h):
                 pts = [project(lon, lat, box_w, box_h)
                        for lon, lat in shifted]
                 md.polygon(pts, fill=LAND, outline=LAND_LINE)
-    # Numbered pins, coloured by region, at their true positions except
-    # for the three documented nudges in PIN_NUDGES. Any two pin centres
-    # closer than 13 px would make the numbers unreadable, so the build
+    # Numbered pins, coloured by region. Any two pin centres closer
+    # than 13 px would make the numbers unreadable, so the build
     # fails loudly instead of silently shoving pins around.
     placed = []
     for n, lon, lat, region in PINS:
@@ -582,43 +600,40 @@ def paint_map(box_x, box_y, box_w, box_h):
 
 
 def paint_bottom(draw, img):
-    """Map + black ALSO block, region counts, tier legend, DATE CHECK."""
-    # Section headers.
-    draw.text((EDGE, 760), "WHERE IT HAPPENED",
+    """Map + black ALSO block, region counts, tier legend, DATE CHECK.
+
+    The map sits on the left and the ALSO list on the right, the way
+    the 28 November poster does it, instead of v2's map-over-ALSO
+    stack. With only 11 pins the map is far less crowded than v2's
+    15. The footer drops v2's standalone sign-off line; the date is
+    already in the masthead and in the DATE CHECK box.
+    """
+    # Section header for the map; the ALSO box carries its own header.
+    draw.text((EDGE, 772), "WHERE IT HAPPENED",
               font=load_font(SERIF_B, 16), fill=INK)
 
     # Map and its region-count legend strip.
-    map_w, map_h = 440, 160
-    map_img = paint_map(EDGE, 780, map_w, map_h)
-    img.paste(map_img, (EDGE, 780))
-    draw.rectangle([EDGE, 780, EDGE + map_w, 780 + map_h],
+    map_w, map_h = 460, 168
+    map_img = paint_map(EDGE, 796, map_w, map_h)
+    img.paste(map_img, (EDGE, 796))
+    draw.rectangle([EDGE, 796, EDGE + map_w, 796 + map_h],
                    outline=(40, 40, 40), width=1)
-    lx = EDGE
-    ly = 944
-    f_leg = load_font(SANS_B, 9)
-    for region, count in REGION_COUNTS:
-        draw.rectangle([lx, ly + 2, lx + 9, ly + 11],
-                       fill=REGION_PAINT[region])
-        lx += 12
-        label = "%s %d" % (region, count)
-        draw.text((lx, ly), label, font=f_leg, fill=INK)
-        lx += text_w(draw, label, f_leg) + 8
 
-    # Black ALSO block: header plus 27 items in two columns. Each item
+    # Black ALSO block: header plus 31 items in two columns. Each item
     # shrinks a step if its full line would overrun the column.
-    ax, ay, aw = 458, 760, W - EDGE - 458
-    ah = 194
+    ax, ay, aw = 478, 772, W - EDGE - 478
+    ah = 192
     draw.rectangle([ax, ay, ax + aw, ay + ah], fill=BLACK)
     f_also_h = load_font(SANS_B, 13)
     draw.text((ax + 10, ay + 6), "ALSO ON SATURDAY 5 DECEMBER 2026",
               font=f_also_h, fill=(255, 255, 255))
     col_w = (aw - 20) // 2
-    left_items = ALSO[:14]
-    right_items = ALSO[14:]
-    row_h = 11.8
+    left_items = ALSO[:16]
+    right_items = ALSO[16:]
+    row_h = (ah - 28) / 16
     for col_idx, items in enumerate((left_items, right_items)):
         ix = ax + 10 + col_idx * col_w
-        iy = ay + 26
+        iy = ay + 28
         for num, headline, src, region in items:
             body = "%s \u2014 %s" % (headline, src)
             num_txt = "%d " % num
@@ -637,6 +652,18 @@ def paint_bottom(draw, img):
             draw.text((tx, iy), body, font=f_item, fill=(255, 255, 255))
             iy += row_h
 
+    # Region counts, under the map.
+    lx = EDGE
+    ly = 968
+    f_leg = load_font(SANS_B, 9)
+    for region, count in REGION_COUNTS:
+        draw.rectangle([lx, ly + 2, lx + 9, ly + 11],
+                       fill=REGION_PAINT[region])
+        lx += 12
+        label = "%s %d" % (region, count)
+        draw.text((lx, ly), label, font=f_leg, fill=INK)
+        lx += text_w(draw, label, f_leg) + 8
+
     # Tier legend: coloured dots plus definitions, centered.
     f_tier = load_font(SANS, 10)
     segments = []
@@ -648,27 +675,21 @@ def paint_bottom(draw, img):
         total_w += w + 26
     total_w -= 26
     x = (W - total_w) / 2
-    y = 958
+    y = 980
     for tier, seg, w in segments:
         draw.ellipse([x, y + 2, x + 8, y + 10], fill=TIER_PAINT[tier])
         draw.text((x + 11, y), seg, font=f_tier, fill=INK)
         x += w + 26
 
     # DATE CHECK: prominent red box, two lines.
-    draw.rectangle([EDGE, 974, W - EDGE, 1006], fill=RED)
-    f_dc1 = load_font(SANS_B, 11)
-    centred(draw, W // 2, 977, DATE_CHECK_LINES[0], f_dc1,
+    draw.rectangle([EDGE, 992, W - EDGE, 1014], fill=RED)
+    f_dc1 = load_font(SANS_B, 10)
+    centred(draw, W // 2, 994, DATE_CHECK_LINES[0], f_dc1,
             (255, 255, 255))
-    f_dc2 = shrink_to_fit(draw, DATE_CHECK_LINES[1], SANS_B, 11,
+    f_dc2 = shrink_to_fit(draw, DATE_CHECK_LINES[1], SANS_B, 8,
                           CW - 16)
-    centred(draw, W // 2, 992, DATE_CHECK_LINES[1], f_dc2,
+    centred(draw, W // 2, 1005, DATE_CHECK_LINES[1], f_dc2,
             (255, 255, 255))
-
-    # Footer.
-    f_foot = load_font(SANS, 10)
-    centred(draw, W // 2, 1010,
-            "SATURDAY 5 DECEMBER 2026 \u00b7 ONE PAGE, ONE DAY",
-            f_foot, FAINT)
 
 
 def main():

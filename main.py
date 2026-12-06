@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Ship the pre-rendered 5 December 2026 news poster to the grading
-output directory.
+"""Ship the pre-rendered 5 December 2026 news poster (v3) to the
+grading output directory.
 
 This is the only file the grading run executes. It uses nothing but the
-Python standard library (the grading machine has no PIL and no network):
-it copies the bundled entry.png into $MAKEFUN_OUTPUT_DIR/entry.png and
-refuses to finish unless the copy is exactly the expected size and
-SHA-256. If anything is off it exits 1 so a bad artifact never ships.
+Python standard library (the grading machine has no PIL and no
+network): it copies the bundled entry.png into $MAKEFUN_OUTPUT_DIR
+/entry.png and refuses to finish unless the copy is exactly the
+expected size and SHA-256. If anything is off it exits 1 so a bad
+artifact never ships.
 """
 
 import hashlib
@@ -16,8 +17,8 @@ import sys
 
 # The poster pre-rendered at build time by render.py (PIL). Fill these
 # two values in from the rendered file before submitting.
-EXPECTED_BYTES = 491265
-EXPECTED_SHA256 = "71c7c23b7572e46acdcd4acbecc92a18525588ad288aa59b7720746c88fc8584"
+EXPECTED_BYTES = 507575
+EXPECTED_SHA256 = "96d8f438d0c1d85bba6ed9ec7dcd1ae538433f39a5594e2eb99b55db7688caf3"
 
 BUNDLED_NAME = "entry.png"
 
