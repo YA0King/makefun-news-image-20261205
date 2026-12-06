@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
-"""Ship the pre-rendered 5 December 2026 news poster (v3) to the
-grading output directory.
+"""Entry point for the 12-05 news image (v3).
 
-This is the only file the grading run executes. It uses nothing but the
-Python standard library (the grading machine has no PIL and no
-network): it copies the bundled entry.png into $MAKEFUN_OUTPUT_DIR
-/entry.png and refuses to finish unless the copy is exactly the
-expected size and SHA-256. If anything is off it exits 1 so a bad
-artifact never ships.
+This is the only file the grading machine executes. It copies the
+pre-rendered entry.png that ships beside it into
+$MAKEFUN_OUTPUT_DIR/entry.png. After the copy it verifies the byte
+count and the SHA-256 of the output, and exits 1 on any mismatch, so
+a bad image can never be shipped. Only the Python standard library
+is used; there is no image work and no network access here.
 """
 
 import hashlib
@@ -15,52 +14,53 @@ import os
 import shutil
 import sys
 
-# The poster pre-rendered at build time by render.py (PIL). Fill these
-# two values in from the rendered file before submitting.
 EXPECTED_BYTES = 507575
 EXPECTED_SHA256 = "96d8f438d0c1d85bba6ed9ec7dcd1ae538433f39a5594e2eb99b55db7688caf3"
+ENTRY = "entry.png"
 
-BUNDLED_NAME = "entry.png"
+
+def sha256_of(path):
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for chunk in iter(lambda: handle.read(65536), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
-def digest_of(path):
-    """SHA-256 of a file, streamed in 1 MB chunks."""
-    hasher = hashlib.sha256()
-    with open(path, "rb") as fh:
-        while True:
-            chunk = fh.read(1024 * 1024)
-            if not chunk:
-                break
-            hasher.update(chunk)
-    return hasher.hexdigest()
+def verify(path, label):
+    if not os.path.isfile(path):
+        print(f"error: {label} missing: {path}", file=sys.stderr)
+        return False
+    size = os.path.getsize(path)
+    if size != EXPECTED_BYTES:
+        print(
+            f"error: {label} has {size} bytes, expected {EXPECTED_BYTES}",
+            file=sys.stderr,
+        )
+        return False
+    digest = sha256_of(path)
+    if digest != EXPECTED_SHA256:
+        print(f"error: {label} sha256 mismatch: {digest}", file=sys.stderr)
+        return False
+    return True
 
 
 def main():
     here = os.path.dirname(os.path.abspath(__file__))
-    bundled = os.path.join(here, BUNDLED_NAME)
+    source = os.path.join(here, ENTRY)
+    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "out")
+    dest = os.path.join(out_dir, ENTRY)
 
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or os.getcwd()
-    dest = os.path.join(out_dir, BUNDLED_NAME)
-
-    if not os.path.isfile(bundled):
-        print("error: bundled %s not found next to main.py" % BUNDLED_NAME,
-              file=sys.stderr)
+    if not verify(source, "source entry.png"):
         return 1
 
     os.makedirs(out_dir, exist_ok=True)
-    shutil.copyfile(bundled, dest)
+    shutil.copyfile(source, dest)
 
-    actual_bytes = os.path.getsize(dest)
-    actual_sha = digest_of(dest)
-    if actual_bytes != EXPECTED_BYTES or actual_sha != EXPECTED_SHA256:
-        print("error: entry.png mismatch: got %d bytes sha256 %s, "
-              "expected %d bytes sha256 %s"
-              % (actual_bytes, actual_sha,
-                 EXPECTED_BYTES, EXPECTED_SHA256), file=sys.stderr)
+    if not verify(dest, "output entry.png"):
         return 1
 
-    print("wrote %s (%d bytes, sha256 %s)"
-          % (dest, actual_bytes, actual_sha))
+    print(f"ok: wrote {dest} ({EXPECTED_BYTES} bytes, sha256 {EXPECTED_SHA256})")
     return 0
 
 
